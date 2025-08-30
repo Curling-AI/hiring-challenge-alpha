@@ -1,84 +1,78 @@
 # Multi-Source AI Agent Challenge
 
-## Challenge Overview
+## Visão Geral
+Este repositório reúne uma aplicação completa composta por **backend** e **frontend** para o desafio *Multi-Source AI Agent*. O objetivo é construir um agente inteligente capaz de responder perguntas utilizando diversas fontes de dados (SQLite, documentos e comandos externos) por meio de uma interface web.
 
-Welcome to the Multi-Source AI Agent Challenge! In this project, you'll build an intelligent agent using Node.js and modern LLM frameworks that can answer questions by leveraging multiple data sources including SQLite databases, document files, and web content via bash commands.
+## Estrutura do Projeto
+```
+/
+├── backend   # API em Node.js/TypeScript com LangChain e LangGraph
+└── frontend  # Interface web em React + TypeScript
+```
 
-## Challenge Requirements
+## Documentação Detalhada
+Para uma visão completa de cada arquivo e como as partes se conectam, consulte [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
 
-### Technology Stack
-- Node.js
-- [LangChain](https://js.langchain.com/docs/) - For LLM integration and chains
-- [LangGraph](https://js.langchain.com/docs/langgraph/) - For agent workflow orchestration
+## Tecnologias Principais
+- **Node.js** e **TypeScript**
+- **LangChain** e **LangGraph** para orquestrar o agente
+- **Express** para a API
+- **SQLite** para armazenamento
+- **React** com **Material UI** no frontend
 
-### Core Features
-Your AI agent must be able to:
+## Pré-requisitos
+- Node.js 18 ou superior
+- npm
+- Chave de API do provedor LLM (OpenAI ou Google Gemini)
 
-1. **Answer questions using multiple data sources:**
-   - **SQLite databases**: The agent should query `.db` files placed in the `data/sqlite` folder
-   - **Document context**: The agent should extract information from `.txt` files in the `data/documents` folder
-   - **External data**: The agent should be able to run bash commands (with user approval) to gather additional data (e.g., using `curl` to fetch web content)
+## Configuração
+1. Clone o repositório:
+   ```bash
+   git clone <url-do-repositorio>
+   cd hiring-challenge-alpha
+   ```
 
-2. **Implement a conversational interface** - either in the browser or terminal
+2. Configuração do **backend**:
+   ```bash
+   cd backend
+   npm install
+   cp .env.example .env
+   ```
+   Edite o arquivo `.env` e defina:
+   - `LLM_PROVIDER` (`openai` ou `gemini`)
+   - `OPENAI_API_KEY` ou `GOOGLE_API_KEY`
+   - Opcional: `GOOGLE_MODEL` e `GOOGLE_EMBED_MODEL`
 
-3. **Provide intelligent routing** - decide which data source is most appropriate for each question and use the right tools accordingly
+   Para desenvolvimento:
+   ```bash
+   npm run dev
+   ```
+   Para produção:
+   ```bash
+   npm run build
+   npm start
+   ```
 
-### Minimum Viable Product
-Your solution must demonstrate:
+3. Configuração do **frontend**:
+   ```bash
+   cd ../frontend
+   npm install
+   npm start
+   ```
+   A aplicação estará disponível em `http://localhost:3000`.
 
-- A functional agent that can respond to user questions
-- Proper routing between different data sources
-- A clear execution flow with user approval for bash commands
-- Meaningful responses that integrate information from multiple sources when needed
+## Testes
+- **Backend**: `npm test` (compila o TypeScript)
+- **Frontend**: `npm test` (executa testes do React; utilize `--watchAll=false` para rodar uma vez)
 
-## Submission Guidelines
+## Como Funciona
+O backend expõe endpoints para autenticação e interação com o agente. O agente decide de forma inteligente qual fonte de dados utilizar:
+- Consulta bancos SQLite em `backend/data/sqlite`
+- Pesquisa documentos em `backend/data/documents`
+- Executa comandos externos (mediante aprovação) para buscar informação adicional
 
-1. Fork this repository
-2. Implement your solution
-3. Submit a pull request with your implementation
-4. Include detailed instructions on how to run and test your solution
-5. Your code must be 100% functional
+O frontend consome a API para oferecer uma experiência amigável de conversa com o agente.
 
-## Evaluation Criteria
+## Licença
+Este projeto é distribuído sob a licença MIT. Veja o arquivo `LICENSE` em cada subprojeto para mais detalhes.
 
-Your submission will be evaluated based on:
-
-- **Functionality**: Does it work as expected? Can it correctly use all three data sources?
-- **Code Quality**: Is the code well-organized, commented, and following best practices?
-- **Error Handling**: How does the agent handle edge cases and errors?
-- **User Experience**: Is the conversation with the agent natural and helpful?
-- **Documentation**: Is the setup and usage well documented?
-
-## Setup Instructions
-
-Include detailed instructions on how to set up and run your solution. For example:
-
-1. Clone the repository
-2. Install dependencies: `npm install`
-3. Configure environment variables (copy `.env.example` to `.env` and fill in required values)
-4. Add sample databases to the `sqlite` folder
-5. Add sample documents to the `documents` folder
-6. Start the agent: `npm start`
-
-## Testing Your Implementation
-
-Your README should include instructions on how to test the agent functionality, such as:
-
-1. Sample questions that query SQLite databases
-2. Sample questions that require document context
-3. Sample questions that would trigger bash commands (and how to approve them)
-4. Examples of questions that combine multiple data sources
-
-## Resources
-
-- [LangChain JS Documentation](https://js.langchain.com/docs/)
-- [LangGraph Documentation](https://js.langchain.com/docs/langgraph/)
-- [SQLite in Node.js Guide](https://www.sqlitetutorial.net/sqlite-nodejs/)
-
-## License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
-
----
-
-Good luck with your implementation! We're excited to see your creative solutions to this challenge.
