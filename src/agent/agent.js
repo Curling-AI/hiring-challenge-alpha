@@ -83,7 +83,22 @@ export class Agent {
   async processQuery(query) {
     try {
       if (this.hasValidAPI) {
-        return await this.processWithLLM(query);
+        try {
+          return await this.processWithLLM(query);
+        } catch (error) {
+          // If API fails (quota, rate limit, etc.), fall back to simple mode
+          if (
+            error.message.includes("429") ||
+            error.message.includes("quota") ||
+            error.message.includes("rate limit")
+          ) {
+            console.log(
+              "⚠️  OpenAI API quota/rate limit exceeded. Falling back to simple mode."
+            );
+            return await this.processWithFallback(query);
+          }
+          throw error; // Re-throw other errors
+        }
       } else {
         return await this.processWithFallback(query);
       }
@@ -118,7 +133,7 @@ export class Agent {
       throw new Error(`Tool not found: ${tool_name}`);
     }
 
-    const toolOutput = await tool.call(toolInput);
+    const toolOutput = await tool.func(toolInput);
 
     // Step 4: Generate response
     const response = await this.prompts.synthesize
@@ -150,12 +165,23 @@ export class Agent {
       reasoning = "Query about time/date - using bash command";
     } else if (
       lowerQuery.includes("artista") ||
+      lowerQuery.includes("artist") ||
       lowerQuery.includes("album") ||
+      lowerQuery.includes("álbum") ||
       lowerQuery.includes("música") ||
       lowerQuery.includes("music") ||
       lowerQuery.includes("track") ||
+      lowerQuery.includes("faixa") ||
       lowerQuery.includes("venda") ||
-      lowerQuery.includes("sale")
+      lowerQuery.includes("sale") ||
+      lowerQuery.includes("banco") ||
+      lowerQuery.includes("database") ||
+      lowerQuery.includes("quantos") ||
+      lowerQuery.includes("how many") ||
+      lowerQuery.includes("mostre") ||
+      lowerQuery.includes("show") ||
+      lowerQuery.includes("primeiros") ||
+      lowerQuery.includes("first")
     ) {
       toolName = "sqlite_database";
       reasoning = "Query about music data - using SQLite database";
@@ -186,9 +212,16 @@ export class Agent {
           toolInput = "SELECT * FROM Artist LIMIT 10";
         } else if (
           lowerQuery.includes("album") ||
-          lowerQuery.includes("album")
+          lowerQuery.includes("álbum")
         ) {
-          toolInput = "SELECT * FROM Album LIMIT 10";
+          toolInput = "SELECT * FROM Album LIMIT 5";
+        } else if (
+          lowerQuery.includes("mostre") ||
+          lowerQuery.includes("show") ||
+          lowerQuery.includes("primeiros") ||
+          lowerQuery.includes("first")
+        ) {
+          toolInput = "SELECT * FROM Album LIMIT 5";
         } else {
           toolInput = "SELECT * FROM Artist LIMIT 5";
         }
@@ -222,7 +255,7 @@ export class Agent {
       throw new Error(`Tool not found: ${toolName}`);
     }
 
-    const toolOutput = await tool.call(toolInput);
+    const toolOutput = await tool.func(toolInput);
 
     // Generate simple response
     return this.generateSimpleResponse(query, toolName, toolOutput);

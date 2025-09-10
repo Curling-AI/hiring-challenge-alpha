@@ -8,7 +8,47 @@ export class DocumentTool extends DynamicTool {
       name: "document_search",
       description:
         "Search through economics books and documents for relevant information",
-      func: async (query) => this._call({ query }),
+      func: async (arg) => {
+        if (process.env.DEBUG_DOCUMENT_TOOL === "1") {
+          try {
+            const preview =
+              typeof arg === "string"
+                ? arg.slice(0, 120)
+                : JSON.stringify(arg)?.slice(0, 200);
+            console.warn(
+              `[document_search] Raw tool arg type=${typeof arg} preview=${preview}`
+            );
+          } catch {}
+        }
+
+        const extractFirstString = (value) => {
+          if (typeof value === "string") return value;
+          if (value && typeof value === "object") {
+            const candidates = [
+              value.input,
+              value.query,
+              value.text,
+              value.message,
+              value.content,
+              value.toolInput,
+              value.args,
+            ];
+            for (const c of candidates) {
+              const s = extractFirstString(c);
+              if (typeof s === "string" && s.length > 0) return s;
+            }
+            const keys = Object.keys(value);
+            for (const k of keys) {
+              const s = extractFirstString(value[k]);
+              if (typeof s === "string" && s.length > 0) return s;
+            }
+          }
+          return "";
+        };
+
+        const extracted = extractFirstString(arg);
+        return this._call({ query: extracted });
+      },
     });
 
     this.documentsPath = path.resolve(process.cwd(), documentsPath);
@@ -16,6 +56,40 @@ export class DocumentTool extends DynamicTool {
 
   async _call({ query }) {
     try {
+      // Normalize and validate query input
+      let normalizedQuery;
+      if (typeof query === "string") {
+        normalizedQuery = query;
+      } else if (query && typeof query === "object") {
+        // Handle common wrapper shapes from tool runners
+        normalizedQuery =
+          query.input ??
+          query.text ??
+          query.message ??
+          query.query ??
+          query.content ??
+          "";
+      } else {
+        normalizedQuery = "";
+      }
+      normalizedQuery = String(normalizedQuery ?? "").trim();
+
+      if (!normalizedQuery) {
+        // Minimal debug to help diagnose input shape when empty
+        if (process.env.DEBUG_DOCUMENT_TOOL === "1") {
+          console.warn("[document_search] Empty normalized query received.");
+        }
+        return JSON.stringify(
+          {
+            message: "No query provided for document search.",
+            suggestions:
+              "Please enter a keyword or phrase to search in the documents.",
+          },
+          null,
+          2
+        );
+      }
+
       // Get all text files
       const files = await fs.readdir(this.documentsPath);
       const textFiles = files
@@ -24,7 +98,7 @@ export class DocumentTool extends DynamicTool {
 
       // Search through documents
       const results = [];
-      const searchTerms = query.toLowerCase().split(/\s+/);
+      const searchTerms = normalizedQuery.toLowerCase().split(/\s+/);
 
       for (const file of textFiles) {
         try {
@@ -43,7 +117,9 @@ export class DocumentTool extends DynamicTool {
             const relevantParagraphs = paragraphs
               .filter((paragraph) =>
                 searchTerms.some((term) =>
-                  paragraph.toLowerCase().includes(term)
+                  paragraph
+                    .toLowerCase()
+                    .includes(String(term ?? "").toLowerCase())
                 )
               )
               .slice(0, 3); // Limit to 3 most relevant paragraphs
@@ -72,7 +148,7 @@ export class DocumentTool extends DynamicTool {
         return JSON.stringify(
           {
             message: "No relevant documents found for your query.",
-            query: query,
+            query: normalizedQuery,
             suggestions: "Try using different keywords or broader terms.",
           },
           null,
@@ -82,7 +158,7 @@ export class DocumentTool extends DynamicTool {
 
       return JSON.stringify(
         {
-          query: query,
+          query: normalizedQuery,
           results: topResults.map((result) => ({
             source: result.source,
             relevance: result.relevance,
@@ -104,8 +180,10 @@ export class DocumentTool extends DynamicTool {
     const words = content.split(/\s+/);
 
     for (const term of searchTerms) {
+      const safeTerm = String(term ?? "").toLowerCase();
+      if (!safeTerm) continue;
       const matches = words.filter((word) =>
-        word.toLowerCase().includes(term)
+        word.toLowerCase().includes(safeTerm)
       ).length;
       score += matches;
     }
