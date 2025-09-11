@@ -1,0 +1,44 @@
+{
+  "name": "multi-source-ai-agent",
+  "version": "1.0.0",
+  "description": "An intelligent agent that can answer questions using multiple data sources",
+  "main": "src/index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "test": "node test/test-agent.js",
+    "docker:build": "docker-compose build",
+    "docker:up": "docker-compose up",
+    "docker:up:detached": "docker-compose up -d",
+    "docker:down": "docker-compose down",
+    "docker:logs": "docker-compose logs -f",
+    "docker:shell": "docker-compose exec multi-source-ai-agent sh",
+    "docker:test": "docker-compose exec multi-source-ai-agent npm test"
+  },
+  "keywords": [
+    "ai",
+    "agent",
+    "langchain",
+    "langgraph",
+    "sqlite",
+    "multi-source"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@langchain/community": "^0.3.55",
+    "@langchain/core": "^0.3.75",
+    "@langchain/groq": "^0.2.3",
+    "@langchain/langgraph": "^0.2.16",
+    "@langchain/openai": "^0.6.11",
+    "chalk": "^5.3.0",
+    "dotenv": "^16.4.5",
+    "langchain": "^0.3.33",
+    "sqlite3": "^5.1.6",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.15"
+  }
+}
