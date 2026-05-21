@@ -79,12 +79,17 @@ src/
 │   ├── tools.ts         # exporta as 3 tools LangChain
 │   └── graph.ts         # LangGraph: router→executor→synthesizer
 ├── server/
-│   └── index.ts         # Express: POST /chat, POST /approve-bash, GET /
+│   └── index.ts         # Express: todos os endpoints REST
+├── store/
+│   └── conversationStore.ts  # CRUD de conversas (SQLite)
 └── web/
     └── index.html       # Chat UI completa (single file)
 data/
-├── sqlite/yoga.db       # chakras, asanas, pranayamas, series
-└── documents/patanjali.txt  # Yogasūtras comentados (~1500 linhas)
+├── sqlite/yoga.db                    # chakras, asanas, pranayamas, series
+├── documents/
+│   ├── patanjali.txt                 # Yogasūtras comentados (~1488 linhas)
+│   └── economy_books.txt             # livros de economia (referência extra)
+└── conversations/conversations.db    # runtime: histórico de conversas (criado automaticamente)
 scripts/
 └── seed.ts              # popula o yoga.db
 ```
@@ -94,8 +99,29 @@ scripts/
 | Fonte | Tecnologia | Conteúdo |
 |-------|-----------|---------|
 | SQLite | `better-sqlite3` | 7 chakras, 21 asanas, 8 pranayamas, 3 séries |
-| Documento | busca por palavras-chave | Yogasūtras de Patañjali comentados |
+| Documento | busca por palavras-chave | Yogasūtras de Patañjali (~1488 linhas) + livros de economia |
 | Bash | `curl`, `echo`, `date`, `cat` | dados externos com aprovação |
+
+## Endpoints do servidor
+
+| Método | Path | Descrição |
+|--------|------|-----------|
+| `GET` | `/` | Serve a interface web (`index.html`) |
+| `GET` | `/conversations` | Lista todas as conversas com contagem de mensagens |
+| `GET` | `/conversations/:id` | Carrega o histórico completo de uma conversa |
+| `PATCH` | `/conversations/:id` | Renomeia uma conversa (`body: { title }`) |
+| `DELETE` | `/conversations/:id` | Exclui conversa e todas as suas mensagens |
+| `POST` | `/chat` | Envia mensagem ao agente (`body: { message, conversationId? }`) |
+| `POST` | `/approve-bash` | Aprova ou nega execução de comando bash (`body: { command, approved }`) |
+
+### Contrato do `POST /chat`
+
+```
+Request:  { message: string, conversationId?: string }
+Response: { answer: string, sources: string[], conversationId: string, pendingBash?: { command, reason } }
+```
+
+Se `pendingBash` estiver presente na resposta, o agente está aguardando aprovação — chame `POST /approve-bash` para continuar.
 
 ## Fluxo de aprovação bash
 
